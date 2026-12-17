@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Santa's Sleigh Breakout — Grade 6 Accelerated Math</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(180deg, #0f2942 0%, #1b4332 55%, #0f2942 100%);
+      color: #111827;
+      overflow-x: hidden;
+    }
+    .form-card {
+      background: #ffffff;
+      border-radius: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+      border-top: 6px solid #c62828;
+    }
+    .gf-input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 15px;
+      outline: none;
+    }
+    .gf-input:focus {
+      border-color: #2e7d32;
+      box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.15);
+    }
+    .input-error {
+      border-color: #d93025 !important;
+    }
+    .has-error {
+      border-top-color: #d93025;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.35s ease-in-out;
+    }
+    .section-fade {
+      animation: fadeIn 0.25s ease-in;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .task1-board {
+      background: #0b2518;
+      border-radius: 12px;
+      border: 2px solid #2e7d32;
+    }
+    .task1-slot-line {
+      width: 24px;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.65);
+      margin: 4px 0;
+    }
+    #snow-canvas, #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #snow-canvas { z-index: 1; }
+    #confetti-canvas { z-index: 30; }
+  </style>
+</head>
+<body>
+  <canvas id="snow-canvas"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div id="wizard-container" class="relative z-10 max-w-2xl mx-auto px-4 py-6 sm:py-10">
+    <!-- Top Banner & Timer -->
+    <div class="bg-white/95 rounded-2xl shadow-xl p-4 sm:p-5 mb-4 border-b-4 border-[#2e7d32]">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-red-100 text-[#c62828] mb-1">
+            Holiday Escape Room
+          </span>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-gray-900">Santa's Sleigh Breakout</h1>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="mute-btn" type="button" class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-semibold text-gray-800 border border-gray-300">
+            <span id="mute-icon">🔊</span> <span id="mute-label">Sound On</span>
+          </button>
+          <div class="px-3 py-1.5 rounded-lg bg-gray-900 text-white font-mono text-sm font-bold">
+            ⏱ <span id="timer-display">00:00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between text-xs font-semibold text-gray-600 mb-1.5">
+        <span id="progress-label">Page 1 of 8</span>
+        <span>7 Locks + Master Vault</span>
+      </div>
+      <div class="w-full h-2.5 bg-gray-200 rounded-full overflow-hidden">
+        <div id="progress-fill" class="h-full bg-[#2e7d32] transition-all duration-300" style="width: 12.5%;"></div>
+      </div>
+    </div>
+
+    <!-- Dynamic Lock / Briefing Area -->
+    <div id="page-content"></div>
+
+    <!-- Navigation Buttons -->
+    <div class="flex items-center justify-between mt-4 gap-3">
+      <button id="back-btn" type="button" disabled class="px-5 py-2.5 rounded-xl bg-white/90 hover:bg-white disabled:opacity-40 text-gray-800 font-semibold text-sm shadow">
+        ← Back
+      </button>
+      <button id="next-btn" type="button" class="px-6 py-2.5 rounded-xl bg-[#2e7d32] hover:bg-[#256628] text-white font-bold text-sm shadow-lg">
+        Start
+      </button>
+    </div>
+
+    <!-- Subtle Teacher Key Trigger -->
+    <div class="text-center mt-5 flex items-center justify-center gap-4">
+      <button id="open-key-footer-btn" type="button" class="text-[11px] text-white/70 hover:text-white underline">
+        Teacher Answer Key
+      </button>
+      <button id="open-canva-btn" type="button" class="text-[11px] text-white/70 hover:text-white underline">
+        Canva Share / Embed Info
+      </button>
+    </div>
+  </div>
+
+  <!-- Canva Share / Embed Modal -->
+  <div id="canva-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-gray-200 pb-3 mb-3">
+        <h3 class="text-base font-extrabold text-gray-900">🎨 Using with Canva</h3>
+        <button id="close-canva-btn" type="button" class="text-gray-500 hover:text-gray-800 font-bold text-lg px-2">✕</button>
+      </div>
+      <p class="text-xs text-gray-700 leading-relaxed mb-3">
+        Canva doesn't host standalone HTML/JS apps directly—paste a live hosted URL of this page into a Canva link or embed element (if your Canva plan supports embeds). Note that school networks may block external links/iframes.
+      </p>
+      <label for="canva-url-input" class="block text-xs font-bold text-gray-700 mb-1">Hosted Page URL</label>
+      <input id="canva-url-input" type="text" class="gf-input text-xs mb-3" placeholder="https://your-hosted-link.example/sleigh.html" />
+      <div class="flex items-center justify-end gap-2">
+        <button id="copy-canva-embed-btn" type="button" class="px-4 py-2 rounded-xl bg-[#2e7d32] hover:bg-[#256628] text-white font-bold text-xs">
+          Copy Embed Code
+        </button>
+      </div>
+      <div id="canva-copy-status" class="hidden text-xs text-[#2e7d32] font-semibold mt-2"></div>
+    </div>
+  </div>
+
+  <!-- Victory Screen -->
+  <div id="victory-card" class="hidden relative z-20 max-w-xl mx-auto px-4 py-10">
+    <div class="form-card p-6 sm:p-8 text-center">
+      <div class="text-5xl mb-3">🛷✨🎄</div>
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-gray-900 mb-2">Sleigh Launched!</h2>
+      <p id="victory-player-msg" class="text-sm sm:text-base text-gray-700 mb-6"></p>
+      <div class="grid grid-cols-2 gap-3 mb-6">
+        <div class="p-3 rounded-xl bg-green-50 border border-green-200">
+          <div class="text-xs uppercase font-bold text-green-800">Time</div>
+          <div id="final-time" class="text-xl font-mono font-extrabold text-green-950">00:00</div>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+          <div class="text-xs uppercase font-bold text-amber-800">Wrong Tries</div>
+          <div id="final-wrong" class="text-xl font-mono font-extrabold text-amber-950">0</div>
+        </div>
+      </div>
+      <button id="play-again-btn" type="button" class="px-6 py-3 rounded-xl bg-[#c62828] hover:bg-[#a81f1f] text-white font-bold text-sm shadow-lg">
+        Play Again
+      </button>
+    </div>
+  </div>
+
+  <!-- Teacher Answer Key Modal -->
+  <div id="answer-key-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-gray-200 pb-3 mb-4">
+        <h3 class="text-base font-extrabold text-gray-900">🔑 Teacher Answer Key</h3>
+        <button id="close-answer-key-btn" type="button" class="text-gray-500 hover:text-gray-800 font-bold text-lg px-2">✕</button>
+      </div>
+
+      <div id="answer-key-lock">
+        <label for="answer-key-passcode" class="block text-xs font-bold uppercase tracking-wide text-gray-700 mb-1.5">
+          Enter Teacher Passcode
+        </label>
+        <input id="answer-key-passcode" type="password" class="gf-input mb-2" autocomplete="off" />
+        <div id="answer-key-error" class="hidden text-xs text-[#d93025] font-semibold mb-2">
+          Incorrect passcode.
+        </div>
+        <button id="unlock-answer-key-btn" type="button" class="w-full py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 text-white font-bold text-sm">
+          Unlock Answer Key
+        </button>
+      </div>
+
+      <div id="answer-key-content" class="hidden space-y-2.5 text-xs text-gray-800">
+        <div class="p-2.5 rounded-lg bg-gray-50 border border-gray-200">
+          <b>Lock 1 (Variants):</b> V1: <b>NORTHPOLE</b> | V2: <b>CANDY</b> | V3: <b>ELVES</b> (Highlighted letter: <b>D</b>)
+        </div>
+        <div class="p-2.5 rounded-lg bg-gray-50 border border-gray-200">
+          <b>Lock 2:</b> <b>COCOA</b> (Highlighted letter: <b>O</b>)
+        </div>
+        <div class="p-2.5 rounded-lg bg-gray-50 border border-gray-200">
+          <b>Lock 3:</b> <b>9:12</b> (Highlighted letter: <b>M</b>)
+        </div>
+        <div class="p-2.5 rounded-lg bg-gray-50 border border-gray-200">
+          <b>Lock 4:</b> <b>SLEIGH</b> (19-12-5-9-7-8) (Highlighted letter: <b>E</b>)
+        </div>
+        <div class="p-2.5 rounded-lg bg-gray-50 border border-gray-200">
+          <b>Lock 5 (Variants):</b> V1: <b>DASHER</b> | V2: <b>PRANCER</b> | V3: <b>VIXEN</b> (Highlighted letter: <b>N</b>)
+        </div>
+        <div class="p-2.5 rounded-lg bg-gray-50 border border-gray-200">
+          <b>Lock 6:</b> <b>DEMONS</b> (Highlighted letter: <b>S</b>)
+        </div>
+        <div class="p-2.5 rounded-lg bg-gray-50 border border-gray-200">
+          <b>Lock 7 (Variants):</b> V1: <b>BLIZZARD</b> | V2: <b>FROST</b> | V3: <b>SNOWFALL</b> (Highlighted letter: <b>Y</b>)
+        </div>
+        <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-300 font-mono break-all">
+          <b>Master Vault:</b> 9:12-DASHER-NORTHPOLE-COCOA-SLEIGH-DEMONS-BLIZZARD
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. STATE & CONSTANTS
+    // ==========================================
+    var MASTER_CODE = "9:12-DASHER-NORTHPOLE-COCOA-SLEIGH-DEMONS-BLIZZARD";
+
+    var playerName = "";
+    var lock1VariantIndex = 0;
+    var lock1TriesLeft = 3;
+    var lock5VariantIndex = 0;
+    var lock5TriesLeft = 3;
+    var lock7VariantIndex = 0;
+    var lock7TriesLeft = 3;
+    var wrongAttempts = 0;
+    var elapsedSeconds = 0;
+    var timerInterval = null;
+    var soundEnabled = true;
+    var jingleTimeouts = [];
+
+    var LOCK1_VARIANTS = [
+      {
+        prompt: "Plot the vertices of a rectangle at (-4, 3), (2, 3), (2, -2), and (-4, -2). Find its perimeter, then look up the code word for that perimeter.",
+        directory: "18 = ELVES | 22 = NORTHPOLE | 24 = CANDY | 26 = TINSEL | 28 = JINGLE | 30 = HOLLY",
+        hint: "Width is 2 - (-4) = 6 units; height is 3 - (-2) = 5 units. Perimeter = 2(6 + 5) = 22.",
+        answer: "NORTHPOLE"
+      },
+      {
+        prompt: "Plot the vertices of a rectangle at (-3, 4), (3, 4), (3, -2), and (-3, -2). Find its perimeter, then match that number in the directory.",
+        directory: "18 = ELVES | 22 = NORTHPOLE | 24 = CANDY | 26 = TINSEL | 28 = JINGLE | 30 = HOLLY",
+        hint: "Both side lengths are 6 units. Perimeter = 4 × 6 = 24.",
+        answer: "CANDY"
+      },
+      {
+        prompt: "Plot the vertices of a rectangle at (-5, 2), (-1, 2), (-1, -3), and (-5, -3). Find its perimeter, then match that number in the directory.",
+        directory: "18 = ELVES | 22 = NORTHPOLE | 24 = CANDY | 26 = TINSEL | 28 = JINGLE | 30 = HOLLY",
+        hint: "Width is 4 units and height is 5 units. Perimeter = 2(4 + 5) = 18.",
+        answer: "ELVES"
+      }
+    ];
+
+    var LOCK5_VARIANTS = [
+      {
+        prompt: "A gift box sketch measures 3 in. by 4 in. A scaled-up hangar crate uses a scale factor of 5. What is the area of the crate in square inches?",
+        directory: "240 = PRANCER | 300 = DASHER | 360 = VIXEN | 120 = COMET | 180 = CUPID | 420 = BLITZEN",
+        hint: "Scaled dimensions are 15 in. by 20 in. Area = 15 × 20 = 300 sq in.",
+        answer: "DASHER"
+      },
+      {
+        prompt: "A blueprint rectangle is 4 in. by 5 in. A scaled hangar mat uses a scale factor of 3. Find the area of the mat in square inches.",
+        directory: "180 = PRANCER | 300 = DASHER | 360 = VIXEN | 120 = COMET | 240 = CUPID | 420 = BLITZEN",
+        hint: "Scaled dimensions are 12 in. by 15 in. Area = 12 × 15 = 180 sq in.",
+        answer: "PRANCER"
+      },
+      {
+        prompt: "A toy tag is 3 in. by 6 in. A scaled sign uses a scale factor of 5. Find the area of the sign in square inches.",
+        directory: "180 = PRANCER | 300 = DASHER | 450 = VIXEN | 120 = COMET | 240 = CUPID | 750 = BLITZEN",
+        hint: "Scaled dimensions are 15 in. by 30 in. Area = 15 × 30 = 450 sq in.",
+        answer: "VIXEN"
+      }
+    ];
+
+    var LOCK7_VARIANTS = [
+      {
+        prompt: "Santa's sleigh travels 96 miles in 3 hours at a constant speed. Find the unit rate in miles per hour, then pick the matching Flight Key word.",
+        directory: "28 mph = FROST | 32 mph = BLIZZARD | 36 mph = SNOWFALL | 24 mph = ICE | 40 mph = HAIL | 45 mph = SLEET",
+        hint: "Divide 96 miles by 3 hours: 96 ÷ 3 = 32 mph.",
+        answer: "BLIZZARD"
+      },
+      {
+        prompt: "Elves wrap 84 gifts in 3 hours at a steady pace. Find the unit rate in gifts per hour, then pick the matching Flight Key word.",
+        directory: "28/hr = FROST | 32/hr = BLIZZARD | 36/hr = SNOWFALL | 24/hr = ICE | 40/hr = HAIL | 45/hr = SLEET",
+        hint: "Divide 84 gifts by 3 hours: 84 ÷ 3 = 28 per hour.",
+        answer: "FROST"
+      },
+      {
+        prompt: "A reindeer team eats 108 carrots in 3 days at a steady rate. Find the unit rate in carrots per day, then pick the matching Flight Key word.",
+        directory: "28/day = FROST | 32/day = BLIZZARD | 36/day = SNOWFALL | 24/day = ICE | 40/day = HAIL | 45/day = SLEET",
+        hint: "Divide 108 carrots by 3 days: 108 ÷ 3 = 36 per day.",
+        answer: "SNOWFALL"
+      }
+    ];
+
+    var LOCKS = [
+      {
+        id: 1,
+        unit: "Lock 1 • Coordinate Geometry",
+        title: "Perimeter on the Grid",
+        hasVariants: true,
+        variants: LOCK1_VARIANTS,
+        placeholder: "Enter code word",
+        answer: "NORTHPOLE"
+      },
+      {
+        id: 2,
+        unit: "Lock 2 • Fractions, Math & Decrypter",
+        title: "Hot Chocolate Ratio",
+        description: "Solve each math question below to find the 5 A1Z26 numbers, then decode them into the 5-letter treat (D<b>o</b> not skip any step).",
+        questions: [
+          "<b>Letter 1:</b> Convert 1/2 to a decimal (0.5). Multiply its tenths digit (5) by 2, then subtract 7: (5 × 2) − 7 = ?",
+          "<b>Letter 2:</b> Convert 3/5 to a decimal (0.6). Multiply its tenths digit (6) by 3, then subtract 3: (6 × 3) − 3 = ?",
+          "<b>Letter 3:</b> Convert 1/4 to a decimal (0.25). Add its tenths digit (2) and hundredths digit (5), then subtract 4: (2 + 5) − 4 = ?",
+          "<b>Letter 4:</b> Using 3/5 = 0.6, take 3 × (tenths digit 6) − 3 = ?",
+          "<b>Letter 5:</b> Using 1/2 = 0.5, take (tenths digit 5) − 4 = ?",
+          "Use the A1Z26 table below to turn your 5 answers into the 5-letter treat."
+        ],
+        showLock2StudyGuide: true,
+        placeholder: "Enter 5-letter word",
+        showDecrypter: true,
+        hint: "Your 5 solved numbers are 3 - 15 - 3 - 15 - 1. Match each number in the A1Z26 table: 3=C, 15=O, 1=A.",
+        answer: "COCOA"
+      },
+      {
+        id: 3,
+        unit: "Lock 3 • Multiples & Time",
+        title: "Launch Clock Sync",
+        description: "Reindeer bells chime every 4 minutes and lantern beacons flash every 6 minutes. Both happen together at 9:00 PM. At what ti<b>m</b>e do they sync again?",
+        placeholder: "Enter time",
+        hint: "Find the LCM of 4 and 6 (12 minutes) and add it to 9:00.",
+        answer: "9:12"
+      },
+      {
+        id: 4,
+        unit: "Lock 4 • Math Expressions & A1Z26 Cipher",
+        title: "Sleigh Bay Passphrase",
+        description: "Solve each of the 6 math expressions below to find its number, then decode each number with the A1Z26 table to reveal the 6-letter vehicle name.",
+        questions: [
+          "<b>Letter 1:</b> (4 × 5) − 1 = ?",
+          "<b>Letter 2:</b> 36 ÷ 3 = ?",
+          "<b>Letter 3:</b> 2² + 1 = ?",
+          "<b>Letter 4:</b> 3 × (1 + 2) = ?",
+          "<b>Letter 5:</b> (20 ÷ 4) + 2 = ?",
+          "<b>Letter 6:</b> 16 − (2 × 4) = ?",
+          "Use the A1Z26 table below to convert your 6 answers into letters (E<b>n</b>ter the full 6-letter word)."
+        ],
+        showStudyGuide: true,
+        showDecrypter: true,
+        placeholder: "Enter 6-letter word",
+        hint: "Your 6 solved numbers are 19 - 12 - 5 - 9 - 7 - 8. Match each number to a letter in the A1Z26 table!",
+        answer: "SLEIGH"
+      },
+      {
+        id: 5,
+        unit: "Lock 5 • Scale & Area",
+        title: "Hangar Expansion",
+        hasVariants: true,
+        variants: LOCK5_VARIANTS,
+        placeholder: "Enter code word",
+        answer: "DASHER"
+      },
+      {
+        id: 6,
+        unit: "Lock 6 • Collected Letters Puzzle",
+        title: "Six-Letter Cipher",
+        description: "Combine the highlighted letters collected across Locks 1 through 6 in order (1, 2, 3, 4, 5, 6) to form the 6-letter code word.",
+        placeholder: "Enter 6-letter word",
+        hint: "Look at the single bolded/highlighted letter in each lock's prompt from Lock 1 to Lock 6.",
+        answer: "DEMONS"
+      },
+      {
+        id: 7,
+        unit: "Lock 7 • Unit Rates",
+        title: "Final Flight Speed",
+        hasVariants: true,
+        variants: LOCK7_VARIANTS,
+        placeholder: "Enter code word",
+        answer: "BLIZZARD"
+      }
+    ];
+
+    var currentPage = 0;
+
+    var pageContent = document.getElementById('page-content');
+    var backBtn = document.getElementById('back-btn');
+    var nextBtn = document.getElementById('next-btn');
+    var progressFill = document.getElementById('progress-fill');
+    var progressLabel = document.getElementById('progress-label');
+    var timerDisplay = document.getElementById('timer-display');
+    var wizardContainer = document.getElementById('wizard-container');
+    var victoryCard = document.getElementById('victory-card');
+    var victoryPlayerMsg = document.getElementById('victory-player-msg');
+    var finalTimeEl = document.getElementById('final-time');
+    var finalWrongEl = document.getElementById('final-wrong');
+    var playAgainBtn = document.getElementById('play-again-btn');
+    var muteBtn = document.getElementById('mute-btn');
+    var muteIcon = document.getElementById('mute-icon');
+    var muteLabel = document.getElementById('mute-label');
+
+    // ==========================================
+    // 2. AUDIO HELPERS (Web Audio API)
+    // ==========================================
+    var sharedAudioCtx = null;
+
+    function getAudioContext() {
+      if (!soundEnabled) return null;
+      try {
+        if (!sharedAudioCtx) {
+          var AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          sharedAudioCtx = new AudioCtx();
+        }
+        if (sharedAudioCtx.state === 'suspended' && typeof sharedAudioCtx.resume === 'function') {
+          var p = sharedAudioCtx.resume();
+          if (p && typeof p.catch === 'function') p.catch(function () {});
+        }
+        return sharedAudioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function playTone(freq, duration, type) {
+      if (typeof duration === 'undefined') duration = 0.14;
+      if (typeof type === 'undefined') type = 'sine';
+      var ctx = getAudioContext();
+      if (!ctx) return;
+      try {
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    if (muteBtn) {
+      muteBtn.addEventListener('click', function () {
+        soundEnabled = !soundEnabled;
+        if (muteIcon) muteIcon.textContent = soundEnabled ? '🔊' : '🔇';
+        if (muteLabel) muteLabel.textContent = soundEnabled ? 'Sound On' : 'Muted';
+        if (!soundEnabled) stopJingleBells();
+      });
+    }
+
+    function stopJingleBells() {
+      for (var i = 0; i < jingleTimeouts.length; i++) {
+        clearTimeout(jingleTimeouts[i]);
+      }
+      jingleTimeouts = [];
+    }
+
+    function playJingleBells() {
+      stopJingleBells();
+      if (!soundEnabled) return;
+
+      var N = {
+        E4: 329.63,
+        G4: 392.00,
+        A4: 440.00,
+        B4: 493.88,
+        C5: 523.25,
+        D5: 587.33
+      };
+
+      var melody = [
+        [N.E4, 0.20, 240], [N.E4, 0.20, 240], [N.E4, 0.42, 480],
+        [N.E4, 0.20, 240], [N.E4, 0.20, 240], [N.E4, 0.42, 480],
+        [N.E4, 0.20, 240], [N.G4, 0.20, 240], [N.C5, 0.24, 260], [N.D5, 0.20, 240], [N.E4, 0.55, 620],
+        [N.A4, 0.20, 240], [N.A4, 0.20, 240], [N.A4, 0.24, 260], [N.A4, 0.20, 240],
+        [N.A4, 0.20, 240], [N.G4, 0.20, 240], [N.G4, 0.20, 240], [N.G4, 0.20, 240],
+        [N.E4, 0.20, 240], [N.D5, 0.20, 240], [N.D5, 0.20, 240], [N.C5, 0.20, 240], [N.G4, 0.50, 560]
+      ];
+
+      var offset = 0;
+      for (var i = 0; i < melody.length; i++) {
+        (function (note) {
+          var tId = setTimeout(function () {
+            if (!soundEnabled) return;
+            playTone(note[0], note[1], 'triangle');
+          }, offset);
+          jingleTimeouts.push(tId);
+        })(melody[i]);
+        offset += melody[i][2];
+      }
+    }
+
+    // ==========================================
+    // 3. TIMER
+    // ==========================================
+    function pad2(num) {
+      return num < 10 ? '0' + num : String(num);
+    }
+
+    function formatTime(sec) {
+      var m = pad2(Math.floor(sec / 60));
+      var s = pad2(sec % 60);
+      return m + ':' + s;
+    }
+
+    function startTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(function () {
+        elapsedSeconds++;
+        if (timerDisplay) timerDisplay.textContent = formatTime(elapsedSeconds);
+      }, 1000);
+    }
+
+    // ==========================================
+    // 4. SNOW & CONFETTI CANVASES
+    // ==========================================
+    var snowCanvas = document.getElementById('snow-canvas');
+    var snowCtx = snowCanvas && snowCanvas.getContext ? snowCanvas.getContext('2d') : null;
+    var confettiCanvas = document.getElementById('confetti-canvas');
+    var confettiCtx = confettiCanvas && confettiCanvas.getContext ? confettiCanvas.getContext('2d') : null;
+
+    var snowflakes = [];
+    var confettiPieces = [];
+    var confettiActive = false;
+
+    function resizeCanvases() {
+      var w = window.innerWidth || document.documentElement.clientWidth || 640;
+      var h = window.innerHeight || document.documentElement.clientHeight || 480;
+      if (snowCanvas) {
+        snowCanvas.width = w;
+        snowCanvas.height = h;
+      }
+      if (confettiCanvas) {
+        confettiCanvas.width = w;
+        confettiCanvas.height = h;
+      }
+    }
+
+    function initSnow() {
+      snowflakes = [];
+      var w = (snowCanvas && snowCanvas.width) || 640;
+      var h = (snowCanvas && snowCanvas.height) || 480;
+      for (var i = 0; i < 36; i++) {
+        snowflakes.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: Math.random() * 2.2 + 1.2,
+          d: Math.random() * 0.75 + 0.35
+        });
+      }
+    }
+
+    function drawSnow() {
+      try {
+        if (snowCtx && snowCanvas && snowCanvas.width > 0 && snowCanvas.height > 0) {
+          snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+          snowCtx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          snowCtx.beginPath();
+          for (var i = 0; i < snowflakes.length; i++) {
+            var f = snowflakes[i];
+            snowCtx.moveTo(f.x, f.y);
+            snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          }
+          snowCtx.fill();
+
+          for (var j = 0; j < snowflakes.length; j++) {
+            var flake = snowflakes[j];
+            flake.y += flake.d;
+            flake.x += Math.sin(flake.y * 0.01) * 0.4;
+            if (flake.y > snowCanvas.height) {
+              flake.y = -5;
+              flake.x = Math.random() * snowCanvas.width;
+            }
+          }
+        }
+      } catch (_) {}
+      requestAnimationFrame(drawSnow);
+    }
+
+    function launchConfetti() {
+      confettiPieces = [];
+      var colors = ['#c62828', '#2e7d32', '#f9ab00', '#1a73e8', '#ffffff'];
+      var w = (confettiCanvas && confettiCanvas.width) || 640;
+      var h = (confettiCanvas && confettiCanvas.height) || 480;
+      for (var i = 0; i < 100; i++) {
+        confettiPieces.push({
+          x: Math.random() * w,
+          y: Math.random() * -h * 0.6,
+          size: Math.random() * 7 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vy: Math.random() * 3 + 2,
+          vx: (Math.random() - 0.5) * 2.5
+        });
+      }
+      confettiActive = true;
+    }
+
+    function drawConfetti() {
+      try {
+        if (confettiActive && confettiCtx && confettiCanvas && confettiCanvas.width > 0 && confettiCanvas.height > 0) {
+          confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+          for (var i = 0; i < confettiPieces.length; i++) {
+            var p = confettiPieces[i];
+            confettiCtx.fillStyle = p.color;
+            confettiCtx.fillRect(p.x, p.y, p.size, p.size * 0.6);
+            p.y += p.vy;
+            p.x += p.vx;
+            if (p.y > confettiCanvas.height) {
+              p.y = -10;
+              p.x = Math.random() * confettiCanvas.width;
+            }
+          }
+        }
+      } catch (_) {}
+      requestAnimationFrame(drawConfetti);
+    }
+
+    // ==========================================
+    // 5. TASK 1 BOARD, STUDY GUIDE & A1Z26 DECRYPTER HELPERS
+    // ==========================================
+    function renderTask1Board() {
+      var icons = ['⭐', '🔵', '🟡', '⭐', '❄️', '🎄', '🔵', '🟡', '🎁', '⭐', '🔔', '🍬'];
+      var slots = [];
+      for (var i = 0; i < icons.length; i++) {
+        slots.push(
+          '<div class="flex flex-col items-center">' +
+            '<span class="text-white text-xs font-mono">?</span>' +
+            '<div class="task1-slot-line"></div>' +
+            '<span class="text-xl">' + icons[i] + '</span>' +
+          '</div>'
+        );
+      }
+      return (
+        '<div class="task1-board p-4 my-3 text-center">' +
+          '<div class="text-xs sm:text-sm font-extrabold tracking-widest text-lime-300 uppercase mb-3">TASK 1 CODE</div>' +
+          '<div class="grid grid-cols-6 sm:grid-cols-12 gap-2 justify-items-center">' +
+            slots.join('') +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    function renderStudyGuide() {
+      return (
+        '<div class="mt-3 p-3.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-950 space-y-2.5">' +
+          '<div class="font-bold uppercase tracking-wide text-emerald-900">📘 Math Study Guide: Solving a Substitution Cipher</div>' +
+          '<div>' +
+            '<b>Concept (Input → Output Rule):</b> Each number <code>n</code> (from <code>1</code> to <code>26</code>) is an <b>input</b> that maps to one unique letter <b>output</b> in the alphabet (<code>1 → A, 2 → B, …, 26 → Z</code>). Solve each math expression first using order of operations (PEMDAS), then substitute the number for its letter.' +
+          '</div>' +
+          '<div class="p-2.5 bg-white border border-emerald-200 rounded font-mono text-[11px] leading-relaxed">' +
+            '<b>Sample Math Problem:</b> Decode <code>(2 + 1) - (10 - 9) - (4 × 5)</code><br />' +
+            '• Step 1 (Simplify): <code>2 + 1 = 3</code>, &nbsp;<code>10 - 9 = 1</code>, &nbsp;<code>4 × 5 = 20</code><br />' +
+            '• Step 2 (Substitute): <code>3 → C</code>, &nbsp;<code>1 → A</code>, &nbsp;<code>20 → T</code><br />' +
+            '• Step 3 (Combine): <b>CAT</b>' +
+          '</div>' +
+          '<div class="font-semibold text-emerald-900">Step-by-Step Checklist for Question 4:</div>' +
+          '<ol class="list-decimal pl-4 space-y-1">' +
+            '<li><b>Solve each expression:</b> Work inside parentheses and exponents first, then multiply/divide, then add/subtract.</li>' +
+            '<li><b>Match each answer to its letter:</b> Find each number in the A1Z26 table below and record its output letter in order.</li>' +
+            '<li><b>Verify your answer:</b> Read all 6 letters together with no spaces—it should spell a winter vehicle!</li>' +
+          '</ol>' +
+          '<div class="p-2 bg-emerald-100/70 border border-emerald-300 rounded text-[11px]">' +
+            '<b>Quick Self-Check:</b> What number do you get for <b>Letter 5</b>: <code>(20 ÷ 4) + 2</code>? Look up that number in the table below!' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    function renderLock2StudyGuide() {
+      return (
+        '<div class="mt-3 p-3.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-950 space-y-2.5">' +
+          '<div class="font-bold uppercase tracking-wide text-emerald-900">📘 Math Study Guide: Fractions, Place Value &amp; Decoders</div>' +
+          '<div>' +
+            '<b>Concept (Fraction → Decimal Place Value → A1Z26):</b> First convert each fraction to a decimal, identify the <b>tenths</b> (first digit after the decimal point) or <b>hundredths</b> (second digit) place value, solve the math expression, and map each number (<code>1–26</code>) to <code>A–Z</code>.' +
+          '</div>' +
+          '<div class="p-2.5 bg-white border border-emerald-200 rounded font-mono text-[11px] leading-relaxed">' +
+            '<b>Sample Math Problem:</b> Fraction <code>1/2 = 0.5</code> → tenths digit is <code>5</code>.<br />' +
+            '• Solve: <code>(5 × 2) − 8</code><br />' +
+            '• Order of operations: <code>10 − 8 = 2</code><br />' +
+            '• A1Z26 match: <code>2 → B</code>' +
+          '</div>' +
+          '<div class="font-semibold text-emerald-900">Step-by-Step Checklist for Question 2:</div>' +
+          '<ol class="list-decimal pl-4 space-y-1">' +
+            '<li><b>Read the decimal place value:</b> In <code>0.5</code>, <code>5</code> is in the tenths place; in <code>0.25</code>, <code>2</code> is tenths and <code>5</code> is hundredths.</li>' +
+            '<li><b>Calculate carefully:</b> Do parentheses/multiplication first, then addition/subtraction for each letter 1 through 5.</li>' +
+            '<li><b>Decode in order:</b> Match each solved number in the A1Z26 chart below to spell the hot drink treat.</li>' +
+          '</ol>' +
+          '<div class="p-2 bg-emerald-100/70 border border-emerald-300 rounded text-[11px]">' +
+            '<b>Quick Self-Check:</b> For <b>Letter 1</b>, <code>1/2 = 0.5</code> has a tenths digit of <code>5</code>. What is <code>(5 × 2) − 7</code>?' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    function renderA1Z26Decrypter() {
+      var pairs = [];
+      for (var i = 1; i <= 26; i++) {
+        var ch = String.fromCharCode(64 + i);
+        pairs.push('<span class="inline-block px-1.5 py-0.5 bg-gray-100 border border-gray-200 rounded text-[11px] font-mono"><b>' + i + '</b>=' + ch + '</span>');
+      }
+      return (
+        '<div class="mt-3 p-3 bg-blue-50/70 border border-blue-200 rounded-lg">' +
+          '<div class="text-[11px] font-bold uppercase tracking-wide text-blue-900 mb-1.5">🔑 A1Z26 Decrypter Key (1=A, 2=B ... 26=Z)</div>' +
+          '<div class="flex flex-wrap gap-1">' + pairs.join('') + '</div>' +
+        '</div>'
+      );
+    }
+
+    // ==========================================
+    // 6. RENDER PAGE
+    // ==========================================
+    function renderPage() {
+      if (!pageContent) return;
+      var totalPages = 8;
+      var pct = Math.min(100, Math.max(12.5, ((currentPage + 1) / (totalPages + 1)) * 100));
+      if (progressFill) progressFill.style.width = pct + '%';
+      if (progressLabel) progressLabel.textContent = 'Page ' + Math.min(currentPage + 1, totalPages) + ' of ' + totalPages;
+
+      if (backBtn) backBtn.disabled = currentPage === 0;
+
+      if (currentPage === 0) {
+        if (nextBtn) nextBtn.textContent = 'Start';
+        var safeName = playerName.replace(/"/g, '&quot;');
+        pageContent.innerHTML =
+          '<div id="active-card" class="form-card p-5 sm:p-6 section-fade">' +
+            '<h2 class="text-lg font-semibold text-gray-900 mb-2">Mission Briefing</h2>' +
+            '<p class="text-sm text-gray-700 leading-relaxed mb-3">' +
+              'Oh no! Santa\'s sleigh navigation computer is locked tight behind <b>7 security locks</b> and a <b>Final Master Vault</b>. ' +
+              'Use your Grade 6 Accelerated Math skills to unlock each code word and launch the sleigh on time!' +
+            '</p>' +
+            '<ul class="text-sm text-gray-700 list-disc pl-5 space-y-1 mb-4">' +
+              '<li><b>Locks 1, 5 &amp; 7</b> give you <b>3 tries</b> before rotating to a new similar math problem.</li>' +
+              '<li><b>Locks 2 &amp; 4</b> use the <b>A1Z26 Decrypter</b> (1=A, 2=B ... 26=Z).</li>' +
+              '<li>Write down each code word as you go for the <b>Final Master Vault</b>!</li>' +
+            '</ul>' +
+            '<div class="border-t border-gray-200 pt-4">' +
+              '<label for="player-name-input" class="block text-sm font-semibold text-gray-900 mb-1">' +
+                'Your Name <span class="text-[#d93025]">*</span>' +
+              '</label>' +
+              '<input id="player-name-input" type="text" class="gf-input" value="' + safeName + '" autocomplete="name" required />' +
+              '<div id="error-msg" class="text-xs text-[#d93025] font-medium mt-2 hidden"></div>' +
+            '</div>' +
+          '</div>';
+        return;
+      }
+
+      if (currentPage >= 1 && currentPage <= 7) {
+        var lock = LOCKS[currentPage - 1];
+        if (nextBtn) nextBtn.textContent = 'Unlock & Next';
+
+        if (lock.hasVariants) {
+          var isLock1 = lock.id === 1;
+          var isLock5 = lock.id === 5;
+          var vIdx = isLock1 ? lock1VariantIndex : (isLock5 ? lock5VariantIndex : lock7VariantIndex);
+          var tries = isLock1 ? lock1TriesLeft : (isLock5 ? lock5TriesLeft : lock7TriesLeft);
+          var variant = lock.variants[vIdx];
+          var keyTitle = isLock1 ? 'Code Directory' : (isLock5 ? 'Hangar Zone Key' : 'Flight Key');
+
+          pageContent.innerHTML =
+            '<div id="active-card" class="form-card p-5 sm:p-6 section-fade">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2 mb-2">' +
+                '<span class="text-xs font-semibold uppercase tracking-wide text-[#2e7d32]">' + lock.unit + '</span>' +
+                '<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">' +
+                  'Tries Left: <span id="tries-badge">' + tries + '</span> / 3' +
+                '</span>' +
+              '</div>' +
+              '<h2 class="text-lg font-semibold text-gray-900 mb-2">' + lock.title + ' <span class="text-[#d93025]">*</span></h2>' +
+              '<p class="text-sm text-gray-800 leading-relaxed mb-3">' + variant.prompt + '</p>' +
+              '<div class="p-3 bg-gray-50 border border-gray-200 rounded-lg text-xs font-mono text-gray-800 mb-4 leading-relaxed">' +
+                '<div class="font-sans font-bold text-gray-600 uppercase tracking-wide text-[10px] mb-1">' + keyTitle + '</div>' +
+                variant.directory +
+              '</div>' +
+              '<input id="answer-input" type="text" class="gf-input" placeholder="' + lock.placeholder + '" autocomplete="off" />' +
+              '<div id="error-msg" class="text-xs text-[#d93025] font-medium mt-2 hidden"></div>' +
+              '<details class="mt-4 text-xs text-gray-600">' +
+                '<summary class="cursor-pointer font-semibold text-[#2e7d32]">Need a hint?</summary>' +
+                '<p class="mt-1 pl-2 border-l-2 border-green-300">' + variant.hint + '</p>' +
+              '</details>' +
+            '</div>';
+        } else {
+          var qHtml = '';
+          if (lock.questions) {
+            var qItems = [];
+            for (var qIdx = 0; qIdx < lock.questions.length; qIdx++) {
+              qItems.push('<div>' + lock.questions[qIdx] + '</div>');
+            }
+            qHtml = '<div class="space-y-1.5 text-sm text-gray-800 bg-gray-50 border border-gray-200 rounded-lg p-3 mb-2">' + qItems.join('') + '</div>';
+          }
+
+          pageContent.innerHTML =
+            '<div id="active-card" class="form-card p-5 sm:p-6 section-fade">' +
+              '<div class="text-xs font-semibold uppercase tracking-wide text-[#2e7d32] mb-1">' + lock.unit + '</div>' +
+              '<h2 class="text-lg font-semibold text-gray-900 mb-2">' + lock.title + ' <span class="text-[#d93025]">*</span></h2>' +
+              '<p class="text-sm text-gray-800 leading-relaxed mb-3">' + lock.description + '</p>' +
+              (lock.isTask1 ? renderTask1Board() : '') +
+              (lock.key ? '<div class="p-3 bg-gray-50 border border-gray-200 rounded-lg text-xs font-mono whitespace-pre-line text-gray-800 mb-3">' + lock.key + '</div>' : '') +
+              qHtml +
+              (lock.showLock2StudyGuide ? renderLock2StudyGuide() : '') +
+              (lock.showStudyGuide ? renderStudyGuide() : '') +
+              (lock.showDecrypter ? renderA1Z26Decrypter() : '') +
+              '<div class="mt-4">' +
+                '<input id="answer-input" type="text" class="gf-input" placeholder="' + lock.placeholder + '" autocomplete="off" />' +
+              '</div>' +
+              '<div id="error-msg" class="text-xs text-[#d93025] font-medium mt-2 hidden"></div>' +
+              '<details class="mt-4 text-xs text-gray-600">' +
+                '<summary class="cursor-pointer font-semibold text-[#2e7d32]">Need a hint?</summary>' +
+                '<p class="mt-1 pl-2 border-l-2 border-green-300">' + lock.hint + '</p>' +
+              '</details>' +
+            '</div>';
+        }
+        return;
+      }
+
+      if (currentPage === 8) {
+        if (nextBtn) nextBtn.textContent = 'Submit Vault Code';
+        pageContent.innerHTML =
+          '<div id="active-card" class="form-card p-5 sm:p-6 section-fade">' +
+            '<div class="text-xs font-semibold uppercase tracking-wide text-[#c62828] mb-1">Final Master Vault</div>' +
+            '<h2 class="text-lg font-semibold text-gray-900 mb-2">Enter the Master Override Sequence <span class="text-[#d93025]">*</span></h2>' +
+            '<p class="text-sm text-gray-800 leading-relaxed mb-3">' +
+              'Enter all 7 unlocked codes separated by hyphens (<code>-</code>) in this exact security order:' +
+            '</p>' +
+            '<div class="p-3 bg-amber-50 border border-amber-300 rounded-lg text-xs sm:text-sm font-mono font-semibold text-amber-950 mb-4">' +
+              'Lock 3 - Lock 1 - Lock 5 - Lock 2 - Lock 4 - Lock 6 - Lock 7' +
+            '</div>' +
+            '<input id="answer-input" type="text" class="gf-input" placeholder="" autocomplete="off" />' +
+            '<div id="error-msg" class="text-xs text-[#d93025] font-medium mt-2 hidden"></div>' +
+          '</div>';
+      }
+    }
+
+    function showError(msg) {
+      var card = document.getElementById('active-card');
+      var input = document.getElementById('answer-input') || document.getElementById('player-name-input');
+      var errEl = document.getElementById('error-msg');
+      if (errEl) {
+        errEl.textContent = msg;
+        errEl.classList.remove('hidden');
+      }
+      if (input) input.classList.add('input-error');
+      if (card) {
+        card.classList.add('has-error', 'animate-shake');
+        setTimeout(function () { card.classList.remove('animate-shake'); }, 450);
+      }
+    }
+
+    // ==========================================
+    // 7. NAVIGATION & VALIDATION
+    // ==========================================
+    function handleNext() {
+      if (currentPage === 0) {
+        var nameInput = document.getElementById('player-name-input');
+        var enteredName = (nameInput ? nameInput.value : '').replace(/^\s+|\s+$/g, '');
+        if (!enteredName) {
+          wrongAttempts++;
+          playTone(196, 0.22, 'sawtooth');
+          showError('Please enter your name before starting.');
+          return;
+        }
+        playerName = enteredName;
+        playTone(523.25, 0.12);
+        currentPage = 1;
+        renderPage();
+        return;
+      }
+
+      var input = document.getElementById('answer-input');
+      var val = (input ? input.value : '').replace(/^\s+|\s+$/g, '').toUpperCase().replace(/\s+/g, '');
+
+      if (currentPage >= 1 && currentPage <= 7) {
+        var lock = LOCKS[currentPage - 1];
+        var expected = (lock.hasVariants
+          ? lock.variants[
+              lock.id === 1
+                ? lock1VariantIndex
+                : (lock.id === 5 ? lock5VariantIndex : lock7VariantIndex)
+            ].answer
+          : lock.answer
+        ).toUpperCase().replace(/\s+/g, '');
+
+        if (val === expected) {
+          playTone(659.25, 0.16);
+          currentPage++;
+          renderPage();
+        } else {
+          wrongAttempts++;
+          playTone(196, 0.22, 'sawtooth');
+
+          if (lock.hasVariants) {
+            if (lock.id === 1) {
+              lock1TriesLeft--;
+              if (lock1TriesLeft <= 0) {
+                lock1VariantIndex = (lock1VariantIndex + 1) % LOCK1_VARIANTS.length;
+                lock1TriesLeft = 3;
+                renderPage();
+                showError('All 3 tries used! A new similar coordinate-plane question has been loaded with 3 fresh tries.');
+                return;
+              }
+              var badge1 = document.getElementById('tries-badge');
+              if (badge1) badge1.textContent = lock1TriesLeft;
+              showError('Incorrect code word. You have ' + lock1TriesLeft + ' ' + (lock1TriesLeft === 1 ? 'try' : 'tries') + ' left before a new question loads.');
+            } else if (lock.id === 5) {
+              lock5TriesLeft--;
+              if (lock5TriesLeft <= 0) {
+                lock5VariantIndex = (lock5VariantIndex + 1) % LOCK5_VARIANTS.length;
+                lock5TriesLeft = 3;
+                renderPage();
+                showError('All 3 tries used! A new similar scale-factor area question has been loaded with 3 fresh tries.');
+                return;
+              }
+              var badge5 = document.getElementById('tries-badge');
+              if (badge5) badge5.textContent = lock5TriesLeft;
+              showError('Incorrect code word. You have ' + lock5TriesLeft + ' ' + (lock5TriesLeft === 1 ? 'try' : 'tries') + ' left before a new question loads.');
+            } else {
+              lock7TriesLeft--;
+              if (lock7TriesLeft <= 0) {
+                lock7VariantIndex = (lock7VariantIndex + 1) % LOCK7_VARIANTS.length;
+                lock7TriesLeft = 3;
+                renderPage();
+                showError('All 3 tries used! A new similar unit-rate question has been loaded with 3 fresh tries.');
+                return;
+              }
+              var badge7 = document.getElementById('tries-badge');
+              if (badge7) badge7.textContent = lock7TriesLeft;
+              showError('Incorrect code word. You have ' + lock7TriesLeft + ' ' + (lock7TriesLeft === 1 ? 'try' : 'tries') + ' left before a new question loads.');
+            }
+          } else {
+            showError('Not quite! Double-check your math and code key, then try again.');
+          }
+        }
+        return;
+      }
+
+      if (currentPage === 8) {
+        if (val === MASTER_CODE.toUpperCase()) {
+          if (timerInterval) clearInterval(timerInterval);
+          playJingleBells();
+          if (wizardContainer) wizardContainer.classList.add('hidden');
+          if (victoryCard) victoryCard.classList.remove('hidden');
+          if (victoryPlayerMsg) {
+            victoryPlayerMsg.textContent = 'Great job, ' + playerName + '! All 7 locks and the Master Vault are unlocked. Santa\'s sleigh is soaring across the snowy sky—Christmas is saved!';
+          }
+          if (finalTimeEl) finalTimeEl.textContent = formatTime(elapsedSeconds);
+          if (finalWrongEl) finalWrongEl.textContent = String(wrongAttempts);
+          launchConfetti();
+        } else {
+          wrongAttempts++;
+          playTone(196, 0.22, 'sawtooth');
+          showError('Incorrect Master Vault code! Check the required order: Lock 3 - Lock 1 - Lock 5 - Lock 2 - Lock 4 - Lock 6 - Lock 7.');
+        }
+      }
+    }
+
+    if (nextBtn) nextBtn.addEventListener('click', handleNext);
+    if (backBtn) {
+      backBtn.addEventListener('click', function () {
+        if (currentPage > 0) {
+          currentPage--;
+          renderPage();
+        }
+      });
+    }
+    if (playAgainBtn) {
+      playAgainBtn.addEventListener('click', function () {
+        stopJingleBells();
+        currentPage = 0;
+        playerName = "";
+        lock1VariantIndex = 0;
+        lock1TriesLeft = 3;
+        lock5VariantIndex = 0;
+        lock5TriesLeft = 3;
+        lock7VariantIndex = 0;
+        lock7TriesLeft = 3;
+        wrongAttempts = 0;
+        elapsedSeconds = 0;
+        confettiActive = false;
+        if (confettiCtx && confettiCanvas) confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        if (victoryCard) victoryCard.classList.add('hidden');
+        if (wizardContainer) wizardContainer.classList.remove('hidden');
+        renderPage();
+        startTimer();
+      });
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && document.activeElement && (document.activeElement.id === 'answer-input' || document.activeElement.id === 'player-name-input')) {
+        e.preventDefault();
+        handleNext();
+      }
+    });
+
+    // ==========================================
+    // 10. ANSWER KEY SHORTCUT (Ctrl + Shift + Alt + T)
+    // ==========================================
+    var ANSWER_KEY_PASSCODE = 'MRS.BLACKSTONE_2026/7612';
+    var answerKeyModal = document.getElementById('answer-key-modal');
+    var answerKeyLock = document.getElementById('answer-key-lock');
+    var answerKeyContent = document.getElementById('answer-key-content');
+    var answerKeyPasscode = document.getElementById('answer-key-passcode');
+    var answerKeyError = document.getElementById('answer-key-error');
+    var unlockAnswerKeyBtn = document.getElementById('unlock-answer-key-btn');
+    var closeAnswerKeyBtn = document.getElementById('close-answer-key-btn');
+
+    function resetAnswerKeyGate() {
+      if (answerKeyLock) answerKeyLock.classList.remove('hidden');
+      if (answerKeyContent) answerKeyContent.classList.add('hidden');
+      if (answerKeyError) answerKeyError.classList.add('hidden');
+      if (answerKeyPasscode) answerKeyPasscode.value = '';
+    }
+
+    function toggleAnswerKey() {
+      if (!answerKeyModal) return;
+      var isHidden = answerKeyModal.classList.contains('hidden');
+      if (isHidden) {
+        resetAnswerKeyGate();
+        answerKeyModal.classList.remove('hidden');
+        setTimeout(function () { if (answerKeyPasscode) answerKeyPasscode.focus(); }, 50);
+      } else {
+        answerKeyModal.classList.add('hidden');
+      }
+    }
+
+    function tryUnlockAnswerKey() {
+      var entered = (answerKeyPasscode ? answerKeyPasscode.value : '').replace(/^\s+|\s+$/g, '');
+      if (entered === ANSWER_KEY_PASSCODE) {
+        if (answerKeyLock) answerKeyLock.classList.add('hidden');
+        if (answerKeyContent) answerKeyContent.classList.remove('hidden');
+        if (answerKeyError) answerKeyError.classList.add('hidden');
+      } else {
+        if (answerKeyError) answerKeyError.classList.remove('hidden');
+      }
+    }
+
+    if (unlockAnswerKeyBtn) {
+      unlockAnswerKeyBtn.addEventListener('click', tryUnlockAnswerKey);
+    }
+    if (answerKeyPasscode) {
+      answerKeyPasscode.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          tryUnlockAnswerKey();
+        }
+      });
+    }
+
+    document.addEventListener('keydown', function (e) {
+      var key = (e.key || '').toLowerCase();
+      var code = e.code || '';
+      if (e.ctrlKey && e.shiftKey && e.altKey && (key === 't' || code === 'KeyT')) {
+        e.preventDefault();
+        toggleAnswerKey();
+      } else if (e.key === 'Escape' && answerKeyModal && !answerKeyModal.classList.contains('hidden')) {
+        answerKeyModal.classList.add('hidden');
+      }
+    });
+
+    var openKeyFooterBtn = document.getElementById('open-key-footer-btn');
+    if (openKeyFooterBtn) {
+      openKeyFooterBtn.addEventListener('click', function () {
+        toggleAnswerKey();
+      });
+    }
+
+    if (closeAnswerKeyBtn) {
+      closeAnswerKeyBtn.addEventListener('click', function () {
+        if (answerKeyModal) answerKeyModal.classList.add('hidden');
+      });
+    }
+    if (answerKeyModal) {
+      answerKeyModal.addEventListener('click', function (e) {
+        if (e.target === answerKeyModal) {
+          answerKeyModal.classList.add('hidden');
+        }
+      });
+    }
+
+    // ==========================================
+    // 10B. CANVA SHARE / EMBED HELPER
+    // ==========================================
+    var canvaModal = document.getElementById('canva-modal');
+    var openCanvaBtn = document.getElementById('open-canva-btn');
+    var closeCanvaBtn = document.getElementById('close-canva-btn');
+    var canvaUrlInput = document.getElementById('canva-url-input');
+    var copyCanvaEmbedBtn = document.getElementById('copy-canva-embed-btn');
+    var canvaCopyStatus = document.getElementById('canva-copy-status');
+
+    if (openCanvaBtn && canvaModal) {
+      openCanvaBtn.addEventListener('click', function () {
+        if (canvaUrlInput && !canvaUrlInput.value && window.location && window.location.href && window.location.href.indexOf('http') === 0) {
+          canvaUrlInput.value = window.location.href;
+        }
+        if (canvaCopyStatus) canvaCopyStatus.classList.add('hidden');
+        canvaModal.classList.remove('hidden');
+      });
+    }
+    if (closeCanvaBtn && canvaModal) {
+      closeCanvaBtn.addEventListener('click', function () {
+        canvaModal.classList.add('hidden');
+      });
+    }
+    if (canvaModal) {
+      canvaModal.addEventListener('click', function (e) {
+        if (e.target === canvaModal) canvaModal.classList.add('hidden');
+      });
+    }
+    if (copyCanvaEmbedBtn) {
+      copyCanvaEmbedBtn.addEventListener('click', function () {
+        var rawUrl = (canvaUrlInput ? canvaUrlInput.value : '').replace(/^\s+|\s+$/g, '');
+        if (!rawUrl) {
+          if (canvaCopyStatus) {
+            canvaCopyStatus.textContent = 'Enter a hosted https:// URL first.';
+            canvaCopyStatus.classList.remove('hidden');
+          }
+          return;
+        }
+        var safeSrc = rawUrl.replace(/"/g, '&quot;');
+        var snippet = '<iframe src="' + safeSrc + '" style="width:100%;height:700px;border:0;" loading="lazy"></iframe>';
+        var temp = document.createElement('textarea');
+        temp.value = snippet;
+        document.body.appendChild(temp);
+        temp.select();
+        try {
+          document.execCommand('copy');
+          if (canvaCopyStatus) {
+            canvaCopyStatus.textContent = 'Embed snippet copied!';
+            canvaCopyStatus.classList.remove('hidden');
+          }
+        } catch (err) {
+          if (canvaCopyStatus) {
+            canvaCopyStatus.textContent = 'Select and copy: ' + snippet;
+            canvaCopyStatus.classList.remove('hidden');
+          }
+        }
+        document.body.removeChild(temp);
+      });
+    }
+
+    // ==========================================
+    // 11. INITIALIZE ON LOAD
+    // ==========================================
+    window.addEventListener('resize', function () {
+      resizeCanvases();
+      initSnow();
+    });
+
+    resizeCanvases();
+    initSnow();
+    renderPage();
+    startTimer();
+    requestAnimationFrame(drawSnow);
+    requestAnimationFrame(drawConfetti);
+  </script>
+</body>
+</html>
